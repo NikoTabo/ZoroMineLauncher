@@ -36,9 +36,9 @@ public class Settings {
         String pathToMinecraftFolder = Paths.get(System.getProperty(
                 "user.home"), "AppData", "Roaming", ".minecraft").toString();
         props.setProperty("minecraft_folder", pathToMinecraftFolder);
-        props.setProperty("server_ip", "ceres.minerent.net");
-        props.setProperty("port", "25878");
-        props.setProperty("current_version", "1");
+        props.setProperty("server_ip", "TheCultOfAnger.minerent.io");
+        props.setProperty("port", "25923");
+        props.setProperty("current_version", "1.0.0");
 
         serializeExceptionsList();
 
