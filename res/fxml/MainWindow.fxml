@@ -12,7 +12,7 @@
 
 <AnchorPane id="main_anchor" prefHeight="400.0" prefWidth="600.0" stylesheets="@../styles/MainStyle.css" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="zoro.controllers.MainController">
    <children>
-      <Label text="Ver 1" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0">
+      <Label text="Ver 1.1" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0">
          <font>
             <Font size="6.0" />
          </font>
