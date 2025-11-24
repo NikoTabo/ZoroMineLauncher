@@ -1,0 +1,8 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="ZoroModDownloader:jar">
+    <output-path>$PROJECT_DIR$/out/artifacts/ZoroModDownloader_jar</output-path>
+    <root id="archive" name="ZoroModDownloader.jar">
+      <element id="module-output" name="ZoroModDownloader" />
+    </root>
+  </artifact>
+</component>

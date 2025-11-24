@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<AnchorPane id="main_anchor" prefHeight="400.0" prefWidth="600.0" stylesheets="@../styles/MainStyle.css" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="zoro.controllers.MainController">
+   <children>
+      <Label text="Ver 1" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0">
+         <font>
+            <Font size="6.0" />
+         </font>
+      </Label>
+      <VBox id="main_vbox" alignment="CENTER" layoutX="250.0" prefHeight="200.0" prefWidth="100.0" stylesheets="@../styles/MainStyle.css" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+         <children>
+            <Label id="download_build_label" styleClass="info_label" text="Скачать сборку">
+               <VBox.margin>
+                  <Insets />
+               </VBox.margin>
+            </Label>
+            <Button id="download_build_button" fx:id="button_build_download" mnemonicParsing="false" onAction="#handlerButtonBuildDownload" styleClass="download_button" text="Сборка">
+               <VBox.margin>
+                  <Insets />
+               </VBox.margin>
+            </Button>
+            <Label id="download_mods_label" styleClass="info_label" text="Скачать моды">
+               <VBox.margin>
+                  <Insets />
+               </VBox.margin>
+            </Label>
+            <Button id="download_mods_button" fx:id="button_mod_download" mnemonicParsing="false" onAction="#handlerButtonModDownload" styleClass="download_button" text="Моды">
+               <VBox.margin>
+                  <Insets />
+               </VBox.margin>
+            </Button>
+            <Label fx:id="local_version_build" styleClass="version_label" text="Ваша версия сборки:" />
+            <Label fx:id="global_version_build" styleClass="version_label" text="Доступная версия сборки:" />
+         </children>
+      </VBox>
+      <HBox alignment="BOTTOM_RIGHT" prefHeight="57.0" prefWidth="575.0" AnchorPane.bottomAnchor="0.0" AnchorPane.rightAnchor="0.0">
+         <children>
+            <Label id="follow_label" stylesheets="@../styles/MainStyle.css" text="Подпишись на: " />
+            <ImageView fitWidth="40.0" onMouseClicked="#imageStreamerZic" pickOnBounds="true" preserveRatio="true" styleClass="image_streamer">
+               <image>
+                  <Image url="@../img/237b06b9-dc25-4b3e-ae92-38c9415aea13-profile_image-70x70.jpeg" />
+               </image>
+            </ImageView>
+            <ImageView fitWidth="40.0" onMouseClicked="#imageStreamerZoro" pickOnBounds="true" preserveRatio="true" styleClass="image_streamer">
+               <image>
+                  <Image url="@../img/fb3a26cb-e614-4b2f-b7ac-6a18ea37d59c-profile_image-70x70.png" />
+               </image>
+            </ImageView>
+            <ImageView fitWidth="40.0" onMouseClicked="#imageStreamerAsakypa" pickOnBounds="true" preserveRatio="true" styleClass="image_streamer">
+               <image>
+                  <Image url="@../img/asakypa-profile_image-dcabc82162a0a40e-70x70.png" />
+               </image>
+            </ImageView>
+            <ImageView fitWidth="40.0" onMouseClicked="#imageStreamerWulf" pickOnBounds="true" preserveRatio="true" styleClass="image_streamer">
+               <image>
+                  <Image url="@../img/c623e159-3303-4150-8e99-efd737fc157c-profile_image-70x70.png" />
+               </image>
+            </ImageView>
+            <ImageView fitWidth="40.0" onMouseClicked="#imageStreamerAshir" pickOnBounds="true" preserveRatio="true" styleClass="image_streamer">
+               <image>
+                  <Image url="@../img/57767778-4f6c-4528-993e-37a47d490a84-profile_image-70x70.png" />
+               </image>
+            </ImageView>
+         </children>
+      </HBox>
+      <HBox prefHeight="36.0" prefWidth="600.0">
+         <children>
+            <Button mnemonicParsing="false" onAction="#handlerButtonSettings" prefHeight="10.0" prefWidth="1.0" styleClass="settings_button">
+               <graphic>
+                  <ImageView fitHeight="44.0" fitWidth="39.0" pickOnBounds="true" preserveRatio="true">
+                     <image>
+                        <Image url="@../img/settings.png" />
+                     </image>
+                  </ImageView>
+               </graphic>
+            </Button>
+            <Button mnemonicParsing="false" onAction="#handlerButtonRefresh" prefHeight="10.0" prefWidth="1.0" styleClass="settings_button">
+               <graphic>
+                  <ImageView fitHeight="44.0" fitWidth="39.0" pickOnBounds="true" preserveRatio="true">
+                     <image>
+                        <Image url="@../img/Restart-PNG-File.png" />
+                     </image>
+                  </ImageView>
+               </graphic>
+            </Button>
+         </children>
+      </HBox>
+   </children>
+</AnchorPane>
