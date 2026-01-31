@@ -3,46 +3,89 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
 <AnchorPane id="main_anchor" prefHeight="400.0" prefWidth="600.0" stylesheets="@../styles/MainStyle.css" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="zoro.controllers.MainController">
    <children>
-      <Label text="Ver 1.1" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0">
+      <BorderPane id="main_bpane" prefHeight="200.0" prefWidth="200.0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+         <center>
+            <Button id="start_button" fx:id="button_start" mnemonicParsing="false" onAction="#handlerButtonStart" styleClass="download_button" text="Играть" BorderPane.alignment="CENTER" />
+         </center>
+         <left>
+            <VBox id="left_vbox" alignment="CENTER_LEFT" prefHeight="400.0" prefWidth="204.0" BorderPane.alignment="CENTER">
+               <children>
+                  <Label fx:id="local_version_build" styleClass="version_label" text="Ваша версия сборки:" />
+                  <Label fx:id="global_version_build" styleClass="version_label" text="Доступная версия сборки:">
+                     <VBox.margin>
+                        <Insets />
+                     </VBox.margin>
+                  </Label>
+                  <Button id="download_only_button" fx:id="button_only_download" mnemonicParsing="false" onAction="#handlerdButtonOnlyDownload" styleClass="download_button" text="Скачать без запуска">
+                     <VBox.margin>
+                        <Insets top="5.0" />
+                     </VBox.margin>
+                  </Button>
+                  <Label id="nick_title" styleClass="version_label" text="Ваш ник: ">
+                     <VBox.margin>
+                        <Insets top="10.0" />
+                     </VBox.margin>
+                  </Label>
+                  <TextField id="nickname_field" fx:id="field_nick" promptText="Введите ник">
+                     <VBox.margin>
+                        <Insets right="10.0" />
+                     </VBox.margin>
+                  </TextField>
+                  <Button id="save_nick_button" mnemonicParsing="false" onAction="#handlerButtonSaveNick" styleClass="download_button" text="Сохранить">
+                     <VBox.margin>
+                        <Insets top="10.0" />
+                     </VBox.margin>
+                  </Button>
+               </children>
+               <padding>
+                  <Insets left="8.0" />
+               </padding>
+               <BorderPane.margin>
+                  <Insets />
+               </BorderPane.margin>
+            </VBox>
+         </left>
+      </BorderPane>
+      <Label fx:id="label_version" text="Ver 1.1" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="5.0">
          <font>
             <Font size="6.0" />
          </font>
       </Label>
-      <VBox id="main_vbox" alignment="CENTER" layoutX="250.0" prefHeight="200.0" prefWidth="100.0" stylesheets="@../styles/MainStyle.css" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
-         <children>
-            <Label id="download_build_label" styleClass="info_label" text="Скачать сборку">
-               <VBox.margin>
-                  <Insets />
-               </VBox.margin>
-            </Label>
-            <Button id="download_build_button" fx:id="button_build_download" mnemonicParsing="false" onAction="#handlerButtonBuildDownload" styleClass="download_button" text="Сборка">
-               <VBox.margin>
-                  <Insets />
-               </VBox.margin>
-            </Button>
-            <Label id="download_mods_label" styleClass="info_label" text="Скачать моды">
-               <VBox.margin>
-                  <Insets />
-               </VBox.margin>
-            </Label>
-            <Button id="download_mods_button" fx:id="button_mod_download" mnemonicParsing="false" onAction="#handlerButtonModDownload" styleClass="download_button" text="Моды">
-               <VBox.margin>
-                  <Insets />
-               </VBox.margin>
-            </Button>
-            <Label fx:id="local_version_build" styleClass="version_label" text="Ваша версия сборки:" />
-            <Label fx:id="global_version_build" styleClass="version_label" text="Доступная версия сборки:" />
-         </children>
-      </VBox>
+      <Label text="Настройки" AnchorPane.leftAnchor="2.0" AnchorPane.topAnchor="2.0">
+         <padding>
+            <Insets left="2.0" />
+         </padding>
+      </Label>
+      <Label layoutX="223.0" layoutY="-67.0" text="Переподключиться" AnchorPane.rightAnchor="2.0" AnchorPane.topAnchor="2.0" />
+      <Button mnemonicParsing="false" onAction="#handlerButtonSettings" prefHeight="10.0" prefWidth="1.0" styleClass="settings_button" AnchorPane.leftAnchor="14.0" AnchorPane.topAnchor="22.0">
+         <graphic>
+            <ImageView fitHeight="44.0" fitWidth="39.0" pickOnBounds="true" preserveRatio="true">
+               <image>
+                  <Image url="@../img/settings.png" />
+               </image>
+            </ImageView>
+         </graphic>
+      </Button>
+      <Button mnemonicParsing="false" onAction="#handlerButtonRefresh" prefHeight="10.0" prefWidth="1.0" styleClass="settings_button" AnchorPane.rightAnchor="14.0" AnchorPane.topAnchor="22.0">
+         <graphic>
+            <ImageView fitHeight="44.0" fitWidth="39.0" pickOnBounds="true" preserveRatio="true">
+               <image>
+                  <Image url="@../img/Restart-PNG-File.png" />
+               </image>
+            </ImageView>
+         </graphic>
+      </Button>
       <HBox alignment="BOTTOM_RIGHT" prefHeight="57.0" prefWidth="575.0" AnchorPane.bottomAnchor="0.0" AnchorPane.rightAnchor="0.0">
          <children>
             <Label id="follow_label" stylesheets="@../styles/MainStyle.css" text="Подпишись на: " />
@@ -71,28 +114,6 @@
                   <Image url="@../img/57767778-4f6c-4528-993e-37a47d490a84-profile_image-70x70.png" />
                </image>
             </ImageView>
-         </children>
-      </HBox>
-      <HBox prefHeight="36.0" prefWidth="600.0">
-         <children>
-            <Button mnemonicParsing="false" onAction="#handlerButtonSettings" prefHeight="10.0" prefWidth="1.0" styleClass="settings_button">
-               <graphic>
-                  <ImageView fitHeight="44.0" fitWidth="39.0" pickOnBounds="true" preserveRatio="true">
-                     <image>
-                        <Image url="@../img/settings.png" />
-                     </image>
-                  </ImageView>
-               </graphic>
-            </Button>
-            <Button mnemonicParsing="false" onAction="#handlerButtonRefresh" prefHeight="10.0" prefWidth="1.0" styleClass="settings_button">
-               <graphic>
-                  <ImageView fitHeight="44.0" fitWidth="39.0" pickOnBounds="true" preserveRatio="true">
-                     <image>
-                        <Image url="@../img/Restart-PNG-File.png" />
-                     </image>
-                  </ImageView>
-               </graphic>
-            </Button>
          </children>
       </HBox>
    </children>

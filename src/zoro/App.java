@@ -4,6 +4,7 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.Cursor;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
@@ -40,7 +41,13 @@ public class App extends Application{
         });
 
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/MainWindow.fxml"));
-        Parent root = loader.load();
+        Parent root = null;
+        try {
+            root = loader.load();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
         Scene scene = new Scene(root);
         scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/MainStyle.css")).toExternalForm());
 
@@ -51,14 +58,13 @@ public class App extends Application{
         Rectangle2D screenBounds = Screen.getPrimary().getBounds();
         double width = screenBounds.getWidth();
         double height = screenBounds.getHeight();
-        primaryStage.setWidth(width * 0.3);
-        primaryStage.setHeight(height * 0.7);
+        primaryStage.setWidth(width * 0.5);
+        primaryStage.setHeight(height * 0.6);
         primaryStage.setX(width / 2 - primaryStage.getWidth() / 2);
         primaryStage.setY(height / 2 - primaryStage.getHeight() / 2);
-        primaryStage.setMinHeight(height * 0.5);
-        primaryStage.setMinWidth(width * 0.3);
+        primaryStage.setMinHeight(height * 0.6);
+        primaryStage.setMinWidth(width * 0.5);
         primaryStage.getIcons().add(icon);
-        primaryStage.show();
 
         if (badConfig){
             new ErrorAlert("Ошибка в конфигурационном файле. Настройте заново.");
@@ -69,5 +75,7 @@ public class App extends Application{
             new ErrorAlert("Не удалось получить файл с настройками.");
             Platform.exit();
         }
+
+        primaryStage.show();
     }
 }

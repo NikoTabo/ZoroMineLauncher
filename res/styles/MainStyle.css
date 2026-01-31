@@ -5,8 +5,58 @@
     -fx-background-size: cover;
 }
 
-#main_vbox{
+#main_bpane{
     -fx-background-color: #221515c3;
+}
+
+#progress_vbox{
+    -fx-background-color: #221515c3;
+}
+
+#settings_vbox{
+    -fx-background-color: #221515c3;
+}
+
+#left_vbox{
+    -fx-background-color: #221515c3;
+}
+
+#nick_title {
+    -fx-font-size: 14px;
+}
+
+#nickname_field {
+    -fx-background-color: #1c0b61;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: #3c3f41;
+    -fx-border-width: 1;
+
+    -fx-text-fill: #e6e6e6;
+    -fx-prompt-text-fill: #8a8a8a;
+
+    -fx-font-size: 14px;
+    -fx-font-family: "Segoe UI", "Minecraftia", sans-serif;
+
+    -fx-padding: 8 12 8 12;
+}
+
+#download_only_button{
+    -fx-font-size: 10px;
+    -fx-pref-width: 150px;
+    -fx-pref-height: 20px;
+}
+
+#save_nick_button{
+    -fx-font-size: 10px;
+    -fx-pref-width: 150px;
+    -fx-pref-height: 20px;
+}
+
+.nickname-field:focused {
+    -fx-border-color: #6aa84f;
+    -fx-border-width: 2;
+    -fx-background-color: #252526;
 }
 
 .label{
@@ -65,7 +115,7 @@
 }
 
 .version_label{
-    -fx-font-size: 15px;
+    -fx-font-size: 10px;
     -fx-padding: 5px;
 }
 

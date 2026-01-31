@@ -9,7 +9,7 @@
 
 <AnchorPane id="anchor_progress_dialog" prefHeight="400.0" prefWidth="600.0" stylesheets="@../styles/MainStyle.css" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="zoro.controllers.ProgressDialogController">
    <children>
-      <VBox id="main_vbox" alignment="CENTER" prefHeight="200.0" prefWidth="100.0" stylesheets="@../styles/MainStyle.css" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+      <VBox id="progress_vbox" alignment="CENTER" prefHeight="200.0" prefWidth="100.0" stylesheets="@../styles/MainStyle.css" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
          <children>
             <Label fx:id="status_label" text="Статус:">
                <VBox.margin>
@@ -17,7 +17,7 @@
                </VBox.margin>
             </Label>
             <ProgressBar fx:id="progress_bar_exe" prefWidth="200.0" progress="0.0" />
-            <Button mnemonicParsing="false" onAction="#handleCancel" stylesheets="@../styles/MainStyle.css" text="Отмена">
+            <Button fx:id="button_exit" mnemonicParsing="false" onAction="#handleCancel" stylesheets="@../styles/MainStyle.css" text="Отмена">
                <VBox.margin>
                   <Insets top="15.0" />
                </VBox.margin></Button>

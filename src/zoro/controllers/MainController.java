@@ -4,23 +4,34 @@ import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.Cursor;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
+import javafx.stage.Modality;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import zoro.ErrorAlert;
 import zoro.client.Client;
 import zoro.AppState;
+import zoro.client.Manifest;
 import zoro.config.Settings;
-import zoro.exceptions.FileTransferException;
+import zoro.exceptions.LauncherException;
+import zoro.minerun.ArgsGenerator;
+import zoro.utils.ManifestUtils;
+import zoro.utils.ManifestValidator;
 
 import java.awt.*;
+import java.io.File;
 import java.io.IOException;
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -30,68 +41,114 @@ public class MainController {
     @FXML
     Label global_version_build;
     @FXML
-    Button button_build_download;
+    Button button_start;
     @FXML
-    Button button_mod_download;
+    Button button_only_download;
+    @FXML
+    Label label_version;
+    @FXML
+    TextField field_nick;
+    private Scene currentScene;
 
     @FXML
-    public void handlerButtonBuildDownload(){
-        if (!showConfirmationDialog("Скачивание сборки",
-                "Вы уверены, что хотите скачать сборку? " +
-                        "Это действие сначала удалит все файлы в папке с майнкрафтом!")) return;
-
-        new Thread(() -> {
-            try {
-                Client.getClient().getBuild();
-            } catch (IOException e) {
-                Platform.runLater(() -> {
-                    new ErrorAlert("Не удалось установить соединение с сервером.");
-                });
-                if (Client.getInstance() != null) Client.getInstance().socketClose();
-            } catch (FileTransferException e) {
-                Platform.runLater(() -> {
-                    new ErrorAlert("Не удалось сохранить файл. " + e.getMessage());
-                });
-            }
-        }).start();
-
+    public void handlerdButtonOnlyDownload() throws IOException {
+        Manifest serverManifest = Client.getInstance().getServerManifest();
+        Manifest clientManifest = null;
         try {
-            showProgressDialog();
+            clientManifest = ManifestUtils.getManifest(Settings.getPathToMinecraftFolder());
+        } catch (IOException e) {
+            clientManifest = ManifestUtils.createManifest(Settings.getPathToMinecraftFolder());
+        }
+        try {
+            if (ManifestValidator.validationManifest(serverManifest, clientManifest)){
+                new Thread(() -> {
+                    try {
+                        Client.getInstance().installProcess();
+                    } catch (IOException e) {
+                        Platform.runLater(() -> {
+                            new ErrorAlert("Не удалось установить соединение с сервером.");
+                        });
+                        if (Client.getInstance() != null) Client.getInstance().socketClose();
+                    }
+                }).start();
+
+                showProgressDialog();
+            }
+            else showConfirmationDialog("Актуальная версия", "Сборка уже установлена");
+        } catch (LauncherException e) {
+            new ErrorAlert(e.getMessage());
         } catch (IOException e) {
             new ErrorAlert("Не удалось открыть окно прогресса. " + e.getMessage());
         }
     }
 
     @FXML
-    public void handlerButtonModDownload(){
-        if (!showConfirmationDialog("Скачивание модов",
-                "Вы уверены, что хотите скачать моды? " +
-                        "Это действие удалит старые моды, которых нет в списке исключений.")) return;
-
-        new Thread(() -> {
-            try {
-                Client.getClient().getMods();
-            } catch (IOException e) {
-                Platform.runLater(() -> {
-                    new ErrorAlert("Не удалось установить соединение с сервером.");
-                });
-                if (Client.getInstance() != null) Client.getInstance().socketClose();
-            } catch (FileTransferException e) {
-                Platform.runLater(() -> {
-                    new ErrorAlert("Не удалось сохранить файл. " + e.getMessage());
-                });
-            }
-        }).start();
-
+    public void handlerButtonStart() throws Exception {
+        Manifest serverManifest = Client.getInstance().getServerManifest();
+        Manifest clientManifest = null;
         try {
-            showProgressDialog();
+            clientManifest = ManifestUtils.getManifest(Settings.getPathToMinecraftFolder());
+        } catch (IOException e) {
+            clientManifest = ManifestUtils.createManifest(Settings.getPathToMinecraftFolder());
+        }
+        try {
+            if (ManifestValidator.validationManifest(serverManifest, clientManifest)){
+                new Thread(() -> {
+                    try {
+                        Client.getInstance().installProcess();
+                    } catch (IOException e) {
+                        Platform.runLater(() -> {
+                            new ErrorAlert("Не удалось установить соединение с сервером.");
+                        });
+                        if (Client.getInstance() != null) Client.getInstance().socketClose();
+                    }
+                }).start();
+
+                showProgressDialog();
+            }
+        } catch (LauncherException e) {
+            new ErrorAlert(e.getMessage());
         } catch (IOException e) {
             new ErrorAlert("Не удалось открыть окно прогресса. " + e.getMessage());
+        }
+
+        // Получаем данные из UI/Настроек
+        String username = Settings.getNick();
+        String forgeId = Client.getInstance().getClientManifest().forgeVersionId;
+        String vanilaId = Client.getInstance().getClientManifest().vanillaVersionId;
+        String gamePath = Settings.getPathToMinecraftFolder().toString();
+        String ram = "10G"; // Можно брать из настроек: Settings.getRamAmount()
+
+        // Запускаем в отдельном потоке, чтобы UI не лагал
+        new Thread(() -> {
+            try {
+                // 1. Всегда генерируем свежий файл аргументов
+                System.out.println(">>> Подготовка аргументов...");
+                ArgsGenerator argsGenerator = new ArgsGenerator(gamePath);
+                argsGenerator.generateArgsFile(forgeId, vanilaId, username, ram);
+                Path argsFile = Paths.get(gamePath, "versions", "args.txt");
+                launchMinecraft(argsFile, gamePath);
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                Platform.runLater(() -> new ErrorAlert("Ошибка запуска: " + e.getMessage()).show());
+            }
+        }).start();
+    }
+
+    @FXML
+    public void handlerButtonSaveNick(){
+        String nickname = field_nick.getText();
+        Settings.setNick(nickname);
+        try {
+            Settings.saveSettings();
+        } catch (IOException e) {
+            new ErrorAlert("Что-то пошло не так " + e.getMessage());
         }
     }
 
     @FXML
-    public void handlerButtonSettings(){
+    public void handlerButtonSettings() {
         try {
             changeScene();
         } catch (IOException e) {
@@ -100,7 +157,7 @@ public class MainController {
     }
 
     @FXML
-    public void handlerButtonRefresh(){
+    public void handlerButtonRefresh() {
         try {
             Client.getClient();
             Client.getClient().checkConnection();
@@ -109,53 +166,70 @@ public class MainController {
             global_version_build.setText("Нет соединения с сервером");
             new ErrorAlert("Не удалось установить соединение с сервером.");
         }
+
+        updateDisplayCurrentVersion();
     }
 
     @FXML
-    public void imageStreamerAshir(){
+    public void imageStreamerAshir() {
         try {
             Desktop.getDesktop().browse(new URI("https://www.twitch.tv/ashir_747"));
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
     }
 
     @FXML
-    public void imageStreamerWulf(){
+    public void imageStreamerWulf() {
         try {
             Desktop.getDesktop().browse(new URI("https://www.twitch.tv/iwolfcat"));
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
     }
 
     @FXML
-    public void imageStreamerAsakypa(){
+    public void imageStreamerAsakypa() {
         try {
             Desktop.getDesktop().browse(new URI("https://www.twitch.tv/asakypa"));
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
     }
 
     @FXML
-    public void imageStreamerZic(){
+    public void imageStreamerZic() {
         try {
             Desktop.getDesktop().browse(new URI("https://www.twitch.tv/mrzic_tcoa"));
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
     }
 
     @FXML
-    public void imageStreamerZoro(){
+    public void imageStreamerZoro() {
         try {
             Desktop.getDesktop().browse(new URI("https://www.twitch.tv/zorold12"));
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
     }
 
     @FXML
-    public void initialize(){
-        local_version_build.setText(local_version_build.getText() + " " + Settings.getCurrentVersion());
+    public void initialize() {
+        if (Settings.getNick() != null){
+            field_nick.setText(Settings.getNick());
+        }
 
-        button_build_download.disableProperty().bind(
+        label_version.setText("Ver " + Settings.getLauncherVersion());
+        updateDisplayCurrentVersion();
+
+        button_start.disableProperty().bind(
                 AppState.statusProperty().isEqualTo(AppState.Status.DISCONNECTED)
         );
-        button_mod_download.disableProperty().bind(
+        button_only_download.disableProperty().bind(
                 AppState.statusProperty().isEqualTo(AppState.Status.DISCONNECTED)
         );
+
+        if (Client.getInstance() != null) {
+            global_version_build.setText("Доступная версия сборки: " +
+                    Client.getInstance().getServerManifest().packVersion);
+        }
 
         AppState.statusProperty().addListener((obs, oldStatus, newStatus) -> {
             switch (newStatus) {
@@ -163,16 +237,12 @@ public class MainController {
                     Platform.runLater(() -> global_version_build.setText("Нет соединения с сервером"));
                     break;
                 case CONNECTED:
-                    Platform.runLater(() ->  global_version_build.setText("Доступная версия сборки: " + Client.getVersion()));
-
+                    Platform.runLater(() -> global_version_build.setText("Доступная версия сборки: " +
+                            Client.getInstance().getServerManifest().packVersion));
                     break;
                 case FINISHED:
-                    Settings.setCurrentVersion(Client.getVersion());
-                    try {
-                        Settings.saveSettings();
-                    } catch (IOException ignored) {
-                    }
-                    Platform.runLater(() -> local_version_build.setText("Ваша версия сборки: " + Client.getVersion()));
+                    Platform.runLater(() -> local_version_build.setText("Ваша версия сборки: " +
+                            Client.getInstance().getClientManifest().packVersion));
             }
         });
 
@@ -188,12 +258,12 @@ public class MainController {
     public void changeScene() throws IOException {
         Parent root = FXMLLoader.load(Objects.requireNonNull(getClass().getResource("/fxml/SettingsWindow.fxml")));
         Scene scene = new Scene(root);
-        Stage stage = (Stage) button_build_download.getScene().getWindow();
+        Stage stage = (Stage) button_start.getScene().getWindow();
         stage.setScene(scene);
     }
 
     private boolean showConfirmationDialog(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
@@ -211,6 +281,10 @@ public class MainController {
         stage.setScene(new Scene(root));
         stage.setResizable(false);
 
+        Stage owner = (Stage) button_start.getScene().getWindow();
+        stage.initModality(Modality.APPLICATION_MODAL);
+        stage.initOwner(owner);
+
         Rectangle2D screenBounds = Screen.getPrimary().getBounds();
         double width = screenBounds.getWidth();
         double height = screenBounds.getHeight();
@@ -221,5 +295,54 @@ public class MainController {
         stage.setY(height / 2 - stage.getHeight() / 2);
 
         stage.showAndWait();
+    }
+
+    public void updateDisplayCurrentVersion(){
+        Manifest initClientManifest;
+        try {
+            initClientManifest = ManifestUtils.getManifest(Settings.getPathToMinecraftFolder());
+        } catch (IOException e) {
+            try {
+                initClientManifest = ManifestUtils.createManifest(Settings.getPathToMinecraftFolder());
+            } catch (IOException ex) {
+                throw new RuntimeException(ex);
+            }
+        }
+        String space = "";
+        if (initClientManifest.packVersion.length() > 11) {
+            space = "\n\t";
+        }
+
+        local_version_build.setText("Ваша версия сборки: " + space + initClientManifest.packVersion);
+    }
+
+    private void launchMinecraft(Path argsFile, String gamePath) throws IOException {
+        // Путь к Java. В идеале лучше указывать полный путь к java.exe в папке рантайма
+        // Если Java прописана в переменных окружения, достаточно просто "java"
+        String javaExecutable = gamePath + "/runtime/bin/java.exe";
+
+        if (!Files.exists(Paths.get(javaExecutable))) {
+            new ErrorAlert("Java не найдена");
+            return;
+        }
+
+        // Формируем команду запуска через @файл
+        ProcessBuilder pb = new ProcessBuilder(
+                javaExecutable,
+                "@" + argsFile.toAbsolutePath().toString()
+        );
+
+        // Устанавливаем рабочую директорию (ОБЯЗАТЕЛЬНО для модов типа FancyMenu)
+        pb.directory(new File(gamePath));
+
+        // Перенаправляем лог игры в консоль IDE (для отладки)
+        pb.inheritIO();
+
+        System.out.println(">>> ЗАПУСК ИГРЫ...");
+        pb.start();
+    }
+
+    public void setScene(Scene scene) {
+        currentScene = scene;
     }
 }
