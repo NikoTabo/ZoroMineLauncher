@@ -49,6 +49,7 @@ public class MainController {
     @FXML
     TextField field_nick;
     private Scene currentScene;
+    private static boolean canceled = false;
 
     @FXML
     public void handlerdButtonOnlyDownload() throws IOException {
@@ -117,10 +118,10 @@ public class MainController {
         String forgeId = Client.getInstance().getClientManifest().forgeVersionId;
         String vanilaId = Client.getInstance().getClientManifest().vanillaVersionId;
         String gamePath = Settings.getPathToMinecraftFolder().toString();
-        String ram = "10G"; // Можно брать из настроек: Settings.getRamAmount()
+        String ram = Integer.toString(Settings.getRAM());
 
         // Запускаем в отдельном потоке, чтобы UI не лагал
-        new Thread(() -> {
+        if (!canceled) new Thread(() -> {
             try {
                 // 1. Всегда генерируем свежий файл аргументов
                 System.out.println(">>> Подготовка аргументов...");
@@ -134,6 +135,7 @@ public class MainController {
                 Platform.runLater(() -> new ErrorAlert("Ошибка запуска: " + e.getMessage()).show());
             }
         }).start();
+        else canceled = false;
     }
 
     @FXML
@@ -208,6 +210,10 @@ public class MainController {
             Desktop.getDesktop().browse(new URI("https://www.twitch.tv/zorold12"));
         } catch (Exception ignored) {
         }
+    }
+
+    public static void setCanceled(boolean canceled) {
+        MainController.canceled = canceled;
     }
 
     @FXML
