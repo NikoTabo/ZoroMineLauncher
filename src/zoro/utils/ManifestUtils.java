@@ -11,6 +11,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 public class ManifestUtils {
     public static Manifest getManifest(Path path) throws IOException {
@@ -53,36 +55,27 @@ public class ManifestUtils {
     }
 
     public static ArrayList<Manifest.ManifestFile> generateFilesInfo(Path rootDir) throws IOException {
-        Platform.runLater(() ->
-                AppState.setStatus(AppState.Status.READING)
-        );
-        ArrayList<Manifest.ManifestFile> files = new ArrayList<>();
-        String modpackDir = String.valueOf(rootDir);
-        Files.walk(Path.of(modpackDir))
-                .filter(Files::isRegularFile)
-                .forEach(path -> {
-                    try {
-                        Manifest.ManifestFile file = new Manifest.ManifestFile();
+        Platform.runLater(() -> AppState.setStatus(AppState.Status.READING));
 
-                        // относительный путь
-                        file.path = Path.of(modpackDir).relativize(path)
-                                .toString()
-                                .replace('\\', '/');
+        List<Path> allFiles;
+        try (var stream = Files.walk(rootDir)) {
+            allFiles = stream.filter(Files::isRegularFile).toList();
+        }
 
-                        // размер
-                        file.size = Files.size(path);
-
-                        // хэш
-                        file.sha256 = HashUtils.sha256(path.toFile());
-
-                        files.add(file);
-
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-        return files;
+        // Создаём потоковую обработку параллельно
+        return allFiles.parallelStream().map(path -> {
+            try {
+                Manifest.ManifestFile file = new Manifest.ManifestFile();
+                file.path = rootDir.relativize(path).toString().replace('\\', '/');
+                file.size = Files.size(path);
+                file.sha256 = HashUtils.sha256(path.toFile()); // параллельно
+                return file;
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }).collect(Collectors.toCollection(ArrayList::new));
     }
+
 
     public static Manifest createManifest(Path rootDir) throws IOException {
         Files.createDirectories(rootDir);

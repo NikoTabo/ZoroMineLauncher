@@ -24,6 +24,7 @@ public class ProgressDialogController {
     public void handleCancel() {
         if (!taskComplete) {
             status_label.setText("Статус: Отмена");
+            MainController.setCanceled(true);
             try {
                 Client.getClient().setStopFlag();
             } catch (IOException ignore) {

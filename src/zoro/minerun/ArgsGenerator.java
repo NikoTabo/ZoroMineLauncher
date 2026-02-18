@@ -72,7 +72,7 @@ public class ArgsGenerator {
 
         // 3. ФОРМИРОВАНИЕ АРГУМЕНТОВ (ОБЪЕДИНЕНИЕ)
         List<String> finalArgs = new ArrayList<>();
-        finalArgs.add("-Xmx" + ram);
+        finalArgs.add("-Xmx" + ram + "M");
         finalArgs.add("-Xms512M");
 
         // JVM аргументы: берем и из Ванилы (там нативы), и из Форджа (там модули)

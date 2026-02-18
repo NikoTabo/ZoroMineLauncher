@@ -4,7 +4,6 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Rectangle2D;
-import javafx.scene.Cursor;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
@@ -17,13 +16,13 @@ import zoro.client.Client;
 import java.io.IOException;
 import java.util.Objects;
 
-public class App extends Application{
+public class App extends Application {
     @Override
     public void start(Stage primaryStage) throws Exception {
         boolean badConfig = false, missingConfig = false;
         try {
             Settings.init();
-        } catch(IllegalArgumentException exception) {
+        } catch (IllegalArgumentException exception) {
             badConfig = true;
             Settings.saveDefaults();
             Settings.loadSettings();
@@ -37,7 +36,8 @@ public class App extends Application{
                 if (AppState.getStatus() != AppState.Status.DISCONNECTED)
                     Client.getClient().socketClose();
 
-            } catch (IOException ignored) {}
+            } catch (IOException ignored) {
+            }
         });
 
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/MainWindow.fxml"));
@@ -66,12 +66,12 @@ public class App extends Application{
         primaryStage.setMinWidth(width * 0.5);
         primaryStage.getIcons().add(icon);
 
-        if (badConfig){
+        if (badConfig) {
             new ErrorAlert("Ошибка в конфигурационном файле. Настройте заново.");
             root = FXMLLoader.load(Objects.requireNonNull(getClass().getResource("/fxml/SettingsWindow.fxml")));
             scene = new Scene(root);
             primaryStage.setScene(scene);
-        } else if (missingConfig){
+        } else if (missingConfig) {
             new ErrorAlert("Не удалось получить файл с настройками.");
             Platform.exit();
         }

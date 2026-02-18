@@ -57,7 +57,7 @@
             </VBox>
          </left>
       </BorderPane>
-      <Label fx:id="label_version" text="Ver 1.1" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="5.0">
+      <Label fx:id="label_version" text="Ver 1.2" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="5.0">
          <font>
             <Font size="6.0" />
          </font>
