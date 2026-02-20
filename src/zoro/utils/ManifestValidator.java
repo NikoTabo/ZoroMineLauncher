@@ -1,6 +1,7 @@
 package zoro.utils;
 
 import zoro.client.Manifest;
+import zoro.config.Settings;
 import zoro.exceptions.LauncherException;
 
 public class ManifestValidator {
@@ -10,7 +11,7 @@ public class ManifestValidator {
             Manifest clientManifest
     ) throws LauncherException {
         requireManifest(serverManifest);
-        requireCompatibleLauncher(serverManifest, clientManifest);
+        requireCompatibleLauncher(serverManifest);
         // Если версии не совпадают, будем обновлять
         return !clientManifest.packVersion.equals(serverManifest.packVersion);
     }
@@ -23,10 +24,9 @@ public class ManifestValidator {
 
     // Проверка версии лаунчера
     private static void requireCompatibleLauncher(
-            Manifest serverManifest,
-            Manifest clientManifest
+            Manifest serverManifest
     ) throws LauncherException {
-        if(!clientManifest.loaderVersion.equals(serverManifest.loaderVersion))
+        if(!serverManifest.loaderVersion.equals(Settings.getLauncherVersion()))
             throw new LauncherException(
                     "Неподходящая версия лаунчера, необходима версия: " + serverManifest.loaderVersion);
     }

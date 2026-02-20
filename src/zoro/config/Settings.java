@@ -13,7 +13,7 @@ public class Settings {
     private static int RAM;
     private static String SERVER_IP;
     private static String NICKNAME;
-    private static final String LAUNCHER_VERSION = "2.0";
+    private static final String LAUNCHER_VERSION = "2.1";
 
     public static void init() throws IOException, ClassNotFoundException {
         Path userFolder = Paths.get(System.getProperty("user.home"));
