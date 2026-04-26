@@ -1,81 +1,86 @@
 package zoro.minerun;
 
 import com.google.gson.Gson;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
+import zoro.config.Settings;
+
 import java.io.FileReader;
 import java.io.FileWriter;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
 public class ArgsGenerator {
-    private final String gameDir;
+    private final String gameDir; // C:/Users/Niko/Desktop/up/modpack
     private final Gson gson = new Gson();
     private final String osName = getOS();
 
     public ArgsGenerator(String gameDir) {
-        this.gameDir = gameDir;
+        this.gameDir = gameDir.replace("\\", "/");
     }
 
-    public void generateArgsFile(String forgeVersionId, String vanillaVersionId, String username, String ram) throws Exception {
-        Path versionsDir = Paths.get(gameDir, "versions");
-        Path librariesDir = Paths.get(gameDir, "libraries");
+    public void generateArgsFile(String forgeId, String vanillaId, String username, String ram) throws Exception {
+        Path root = Paths.get(gameDir);
+        Path versionsDir = root.resolve("versions");
+        Path librariesDir = root.resolve("libraries");
+        Path assetsDir = root.resolve("assets");
+        // Папка natives (если ты все же решишь распаковать туда DLL)
         Path nativesDir = versionsDir.resolve("natives");
 
-        Path forgeJsonPath = versionsDir.resolve(forgeVersionId + ".json");
-        Path vanillaJsonPath = versionsDir.resolve(vanillaVersionId + ".json");
-        Path forgeJarPath = versionsDir.resolve(forgeVersionId + ".jar");
-
-        if (!Files.exists(forgeJsonPath) || !Files.exists(vanillaJsonPath))
-            throw new IOException("Один из JSON файлов версии не найден в " + versionsDir);
+        // Пути к твоим файлам
+        Path forgeJsonPath = versionsDir.resolve(forgeId + ".json");
+        Path vanillaJsonPath = versionsDir.resolve(vanillaId + ".json");
+        Path forgeJarPath = versionsDir.resolve(forgeId + ".jar");
 
         ManifestPOJO forgeManifest = gson.fromJson(new FileReader(forgeJsonPath.toFile()), ManifestPOJO.class);
         ManifestPOJO vanillaManifest = gson.fromJson(new FileReader(vanillaJsonPath.toFile()), ManifestPOJO.class);
 
         // 1. Сборка Classpath
-        List<String> cpList = new ArrayList<>();
-        processLibraries(vanillaManifest.libraries, librariesDir, cpList);
-        processLibraries(forgeManifest.libraries, librariesDir, cpList);
-        cpList.add(forgeJarPath.toAbsolutePath().toString().replace("\\", "/"));
-        String classpathString = String.join(";", cpList);
-        String offlineUuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + username).getBytes()).toString();
+        Set<String> cpSet = new LinkedHashSet<>();
+        processLibraries(vanillaManifest.libraries, librariesDir, cpSet);
+        processLibraries(forgeManifest.libraries, librariesDir, cpSet);
+
+        // Добавляем сам JAR NeoForge (neoforge-21.1.227.jar)
+        if (Files.exists(forgeJarPath)) {
+            cpSet.add(forgeJarPath.toAbsolutePath().toString().replace("\\", "/"));
+        }
+
+        String classpathString = String.join(";", cpSet);
 
         // 2. Переменные
         Map<String, String> vars = new HashMap<>();
         vars.put("${auth_player_name}", username);
-        vars.put("${auth_uuid}", offlineUuid);
-        vars.put("${auth_access_token}", "dummy_token");
+        vars.put("${auth_uuid}", UUID.nameUUIDFromBytes(("OfflinePlayer:" + username).getBytes()).toString());
+        vars.put("${auth_access_token}", "0");
         vars.put("${user_type}", "legacy");
         vars.put("${version_type}", "release");
         vars.put("${natives_directory}", nativesDir.toAbsolutePath().toString().replace("\\", "/"));
-        vars.put("${launcher_name}", "ZoroLauncher");
+        vars.put("${launcher_name}", "MineRun");
         vars.put("${launcher_version}", "1.0");
-        vars.put("${classpath}", classpathString); // ЭТО ВАЖНО
+        vars.put("${classpath}", classpathString);
         vars.put("${library_directory}", librariesDir.toAbsolutePath().toString().replace("\\", "/"));
         vars.put("${classpath_separator}", ";");
-        vars.put("${version_name}", forgeVersionId);
-        vars.put("${game_directory}", gameDir.replace("\\", "/"));
-        vars.put("${assets_root}", Paths.get(gameDir, "assets").toAbsolutePath().toString().replace("\\", "/"));
-        vars.put("${assets_index_name}", vanillaManifest.assets != null ? vanillaManifest.assets : "5");
+        vars.put("${version_name}", forgeId);
+        vars.put("${game_directory}", gameDir);
+        vars.put("${assets_root}", assetsDir.toAbsolutePath().toString().replace("\\", "/"));
+        vars.put("${assets_index_name}", vanillaManifest.assets != null ? vanillaManifest.assets : "17");
         vars.put("${library_context}", "fml");
-        vars.put("${resolution_width}", "854");
-        vars.put("${resolution_height}", "480");
         vars.put("${clientid}", "0");
         vars.put("${auth_xuid}", "0");
+        vars.put("${resolution_width}", "854");
+        vars.put("${resolution_height}", "480");
         vars.put("${quickPlayPath}", "");
         vars.put("${quickPlaySingleplayer}", "");
         vars.put("${quickPlayMultiplayer}", "");
         vars.put("${quickPlayRealms}", "");
 
-        // 3. ФОРМИРОВАНИЕ АРГУМЕНТОВ (ОБЪЕДИНЕНИЕ)
+
+        // 3. Формирование списка аргументов
         List<String> finalArgs = new ArrayList<>();
         finalArgs.add("-Xmx" + ram + "M");
         finalArgs.add("-Xms512M");
 
-        // JVM аргументы: берем и из Ванилы (там нативы), и из Форджа (там модули)
+        // Добавляем JVM аргументы (сначала Ванила для нативов, потом Фордж для модулей)
         if (vanillaManifest.arguments != null && vanillaManifest.arguments.jvm != null) {
             finalArgs.addAll(parseArgs(vanillaManifest.arguments.jvm, vars));
         }
@@ -83,16 +88,16 @@ public class ArgsGenerator {
             finalArgs.addAll(parseArgs(forgeManifest.arguments.jvm, vars));
         }
 
-        // Если в JSON-ах почему-то не оказалось параметра -cp, добавляем его вручную
-        if (!finalArgs.contains("-cp")) {
-            finalArgs.add("-cp");
-            finalArgs.add(classpathString);
-        }
+        String serverIp = Settings.getServerIP();
+        finalArgs.add("--server");
+        finalArgs.add(serverIp);
+        finalArgs.add("--port");
+        finalArgs.add("25565");
 
         // Главный класс
         finalArgs.add(forgeManifest.mainClass);
 
-        // Game аргументы: ОБЯЗАТЕЛЬНО объединяем (Ванила дает ник, Фордж дает мишень запуска)
+        // Game аргументы
         if (vanillaManifest.arguments != null && vanillaManifest.arguments.game != null) {
             finalArgs.addAll(parseArgs(vanillaManifest.arguments.game, vars));
         }
@@ -100,89 +105,75 @@ public class ArgsGenerator {
             finalArgs.addAll(parseArgs(forgeManifest.arguments.game, vars));
         }
 
-        // 4. Сохранение в versions/args.txt
+        // 4. Сохранение
         Path outFile = versionsDir.resolve("args.txt");
-        Files.createDirectories(outFile.getParent()); // Создаем папку если нет
         try (FileWriter fw = new FileWriter(outFile.toFile())) {
             for (String arg : finalArgs) {
                 fw.write(arg + System.lineSeparator());
             }
         }
+        System.out.println("Готово! Файл создан: " + outFile);
     }
 
-    // Вспомогательные методы (processLibraries, isAllowed, parseArgs, replace, getOS)
-    // оставляем такими же, как в прошлом моем сообщении.
-    // Обязательно проверь parseArgs, чтобы он корректно обрабатывал JsonObject (value).
-    private List<String> parseArgs(List<JsonElement> source, Map<String, String> vars) {
+    private List<String> parseArgs(List<Object> source, Map<String, String> vars) {
         List<String> res = new ArrayList<>();
-        for (JsonElement e : source) {
-            if (e.isJsonPrimitive()) {
-                // Обычная строка - добавляем всегда
-                res.add(replace(e.getAsString(), vars));
-            } else if (e.isJsonObject()) {
-                JsonObject obj = e.getAsJsonObject();
-
-                // --- ПРОВЕРКА ПРАВИЛ (RULES) ---
-                if (obj.has("rules")) {
-                    // Превращаем JsonArray правил в список объектов Rule
-                    ManifestPOJO.Rule[] rulesArray = gson.fromJson(obj.get("rules"), ManifestPOJO.Rule[].class);
-                    // Если правила не разрешают эту ОС, пропускаем весь этот объект
-                    if (!isAllowed(Arrays.asList(rulesArray))) {
-                        continue;
-                    }
+        for (Object e : source) {
+            if (e instanceof String) {
+                res.add(replace((String) e, vars));
+            } else if (e instanceof Map) {
+                Map<String, Object> obj = (Map<String, Object>) e;
+                if (obj.containsKey("rules")) {
+                    if (!isAllowed((List<Map<String, Object>>) obj.get("rules"))) continue;
                 }
-                // -------------------------------
-
-                if (obj.has("value")) {
-                    JsonElement val = obj.get("value");
-                    if (val.isJsonPrimitive()) {
-                        res.add(replace(val.getAsString(), vars));
-                    } else if (val.isJsonArray()) {
-                        for (JsonElement sub : val.getAsJsonArray()) {
-                            res.add(replace(sub.getAsString(), vars));
-                        }
-                    }
+                Object value = obj.get("value");
+                if (value instanceof String) res.add(replace((String) value, vars));
+                else if (value instanceof List) {
+                    for (String s : (List<String>) value) res.add(replace(s, vars));
                 }
             }
         }
         return res;
     }
 
-    private void processLibraries(List<ManifestPOJO.Library> libs, Path libDir, List<String> cp) {
+    private void processLibraries(List<ManifestPOJO.Library> libs, Path libDir, Set<String> cp) {
         if (libs == null) return;
         for (ManifestPOJO.Library lib : libs) {
-            if (!isAllowed(lib.rules)) continue;
-            if (lib.downloads != null && lib.downloads.artifact != null) {
-                String path = lib.downloads.artifact.path;
-                if (path != null && !path.trim().isEmpty()) {
-                    Path full = libDir.resolve(path);
-                    if (Files.exists(full)) {
-                        cp.add(full.toAbsolutePath().toString().replace("\\", "/"));
-                    }
-                }
+            Path path = null;
+            if (lib.downloads != null && lib.downloads.artifact != null && lib.downloads.artifact.path != null) {
+                path = libDir.resolve(lib.downloads.artifact.path);
+            } else if (lib.name != null) {
+                path = libDir.resolve(mavenToPath(lib.name));
+            }
+            if (path != null && Files.exists(path)) {
+                cp.add(path.toAbsolutePath().toString().replace("\\", "/"));
             }
         }
     }
 
-    private boolean isAllowed(List<ManifestPOJO.Rule> rules) {
+    private String mavenToPath(String name) {
+        String[] p = name.split(":");
+        String g = p[0].replace(".", "/");
+        return String.format("%s/%s/%s/%s-%s%s.jar", g, p[1], p[2], p[1], p[2], (p.length > 3 ? "-" + p[3] : ""));
+    }
+
+    private boolean isAllowed(List<Map<String, Object>> rules) {
         if (rules == null || rules.isEmpty()) return true;
 
         boolean allow = false;
-        for (ManifestPOJO.Rule r : rules) {
-            // Если в правиле есть блок features (например, is_demo_user),
-            // мы его игнорируем (не разрешаем), чтобы не включился демо-режим.
-            if (r.features != null) {
+        for (Map<String, Object> rule : rules) {
+            if (rule.containsKey("features")) {
                 continue;
             }
 
-            if ("allow".equals(r.action)) {
-                // Если условия по ОС нет или оно совпадает с нашей ОС
-                if (r.os == null || osName.equals(r.os.name)) {
+            String action = (String) rule.get("action");
+            Map<String, String> os = (Map<String, String>) rule.get("os");
+
+            if (action.equals("allow")) {
+                if (os == null || osName.equals(os.get("name"))) {
                     allow = true;
                 }
-            } else if ("disallow".equals(r.action)) {
-                // Если ОС совпадает и действие disallow — запрещаем
-                if (r.os == null || osName.equals(r.os.name)) {
+            } else if (action.equals("disallow")) {
+                if (os == null || osName.equals(os.get("name"))) {
                     allow = false;
                 }
             }
@@ -194,13 +185,6 @@ public class ArgsGenerator {
         for (Map.Entry<String, String> entry : vars.entrySet()) {
             s = s.replace(entry.getKey(), entry.getValue());
         }
-
-        if (s.contains("${")) {
-            System.out.println("ПРЕДУПРЕЖДЕНИЕ: Нераспознанная переменная в JSON: " + s);
-            // Можно либо оставить как есть, либо принудительно очистить:
-            // s = s.replaceAll("\\$\\{.*?\\}", "0");
-        }
-
         return s;
     }
 
@@ -209,5 +193,11 @@ public class ArgsGenerator {
         if (os.contains("win")) return "windows";
         if (os.contains("mac")) return "osx";
         return "linux";
+    }
+
+    // ТЕСТОВЫЙ ЗАПУСК
+    public static void main(String[] args) throws Exception {
+        ArgsGenerator gen = new ArgsGenerator("C:/Users/Niko/Desktop/up/modpack");
+        gen.generateArgsFile("neoforge-21.1.227", "1.21.1", "NikoPlayer", "4096");
     }
 }
