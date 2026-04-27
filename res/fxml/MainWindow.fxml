@@ -12,12 +12,9 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane id="main_anchor" prefHeight="400.0" prefWidth="600.0" stylesheets="@../styles/MainStyle.css" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="zoro.controllers.MainController">
+<AnchorPane id="main_anchor" prefHeight="400.0" prefWidth="600.0" stylesheets="@../styles/MainStyle.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="zoro.controllers.MainController">
    <children>
       <BorderPane id="main_bpane" prefHeight="200.0" prefWidth="200.0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
-         <center>
-            <Button id="start_button" fx:id="button_start" mnemonicParsing="false" onAction="#handlerButtonStart" styleClass="download_button" text="Играть" BorderPane.alignment="CENTER" />
-         </center>
          <left>
             <VBox id="left_vbox" alignment="CENTER_LEFT" prefHeight="400.0" prefWidth="204.0" BorderPane.alignment="CENTER">
                <children>
@@ -56,6 +53,15 @@
                </BorderPane.margin>
             </VBox>
          </left>
+         <center>
+            <VBox alignment="CENTER" prefHeight="200.0" prefWidth="100.0" spacing="8.0" BorderPane.alignment="CENTER">
+               <children>
+                  <Button id="start_button" fx:id="button_start" mnemonicParsing="false" onAction="#handlerButtonStart" styleClass="download_button" text="Играть" />
+                  <Label styleClass="version_label" text="Проблемы с запуском? нажмите кнпоку ниже" />
+                  <Button id="download_only_button" mnemonicParsing="false" onAction="#handlerButtonRepair" styleClass="download_button" text="Починить игру" />
+               </children>
+            </VBox>
+         </center>
       </BorderPane>
       <Label fx:id="label_version" text="Ver 1.0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="5.0">
          <font>
@@ -68,15 +74,28 @@
          </padding>
       </Label>
       <Label layoutX="223.0" layoutY="-67.0" text="Переподключиться" AnchorPane.rightAnchor="2.0" AnchorPane.topAnchor="2.0" />
-      <Button mnemonicParsing="false" onAction="#handlerButtonSettings" prefHeight="10.0" prefWidth="1.0" styleClass="settings_button" AnchorPane.leftAnchor="14.0" AnchorPane.topAnchor="22.0">
-         <graphic>
-            <ImageView fitHeight="44.0" fitWidth="39.0" pickOnBounds="true" preserveRatio="true">
-               <image>
-                  <Image url="@../img/settings.png" />
-               </image>
-            </ImageView>
-         </graphic>
-      </Button>
+      <HBox alignment="CENTER" spacing="10.0" AnchorPane.leftAnchor="3.0" AnchorPane.topAnchor="25.0">
+         <children>
+            <Button mnemonicParsing="false" onAction="#handlerButtonSettings" prefHeight="10.0" prefWidth="1.0" styleClass="settings_button">
+               <graphic>
+                  <ImageView fitHeight="44.0" fitWidth="39.0" pickOnBounds="true" preserveRatio="true">
+                     <image>
+                        <Image url="@../img/settings.png" />
+                     </image>
+                  </ImageView>
+               </graphic>
+            </Button>
+            <Button mnemonicParsing="false" onAction="#handlerButtonOpenFolder" prefHeight="10.0" prefWidth="1.0" styleClass="settings_button">
+               <graphic>
+                  <ImageView fitHeight="44.0" fitWidth="39.0" pickOnBounds="true" preserveRatio="true">
+                     <image>
+                        <Image url="@../img/5994754.png" />
+                     </image>
+                  </ImageView>
+               </graphic>
+            </Button>
+         </children>
+      </HBox>
       <Button mnemonicParsing="false" onAction="#handlerButtonRefresh" prefHeight="10.0" prefWidth="1.0" styleClass="settings_button" AnchorPane.rightAnchor="14.0" AnchorPane.topAnchor="22.0">
          <graphic>
             <ImageView fitHeight="44.0" fitWidth="39.0" pickOnBounds="true" preserveRatio="true">

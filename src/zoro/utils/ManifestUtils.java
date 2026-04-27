@@ -55,8 +55,6 @@ public class ManifestUtils {
     }
 
     public static ArrayList<Manifest.ManifestFile> generateFilesInfo(Path rootDir) throws IOException {
-        Platform.runLater(() -> AppState.setStatus(AppState.Status.READING));
-
         List<Path> allFiles;
         try (var stream = Files.walk(rootDir)) {
             allFiles = stream.filter(Files::isRegularFile).toList();

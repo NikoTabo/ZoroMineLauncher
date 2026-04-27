@@ -88,12 +88,6 @@ public class ArgsGenerator {
             finalArgs.addAll(parseArgs(forgeManifest.arguments.jvm, vars));
         }
 
-        String serverIp = Settings.getServerIP();
-        finalArgs.add("--server");
-        finalArgs.add(serverIp);
-        finalArgs.add("--port");
-        finalArgs.add("25565");
-
         // Главный класс
         finalArgs.add(forgeManifest.mainClass);
 
@@ -104,6 +98,10 @@ public class ArgsGenerator {
         if (forgeManifest.arguments != null && forgeManifest.arguments.game != null) {
             finalArgs.addAll(parseArgs(forgeManifest.arguments.game, vars));
         }
+
+        String ip = Settings.getServerIP();
+        finalArgs.add("--quickPlayMultiplayer");
+        finalArgs.add(ip);
 
         // 4. Сохранение
         Path outFile = versionsDir.resolve("args.txt");

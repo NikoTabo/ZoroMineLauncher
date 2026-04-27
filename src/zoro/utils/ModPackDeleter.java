@@ -1,5 +1,6 @@
 package zoro.utils;
 
+import javafx.application.Platform;
 import zoro.AppState;
 import zoro.client.Manifest;
 
@@ -11,12 +12,12 @@ import java.util.*;
 public class ModPackDeleter {
     private static boolean STOP_FLAG = false;
 
-    public static void delete(
+    public static boolean delete(
             Manifest serverManifest,
             Manifest clientManifest,
             Path minecraftPath
     ) {
-        AppState.setStatus(AppState.Status.DELETING);
+        Platform.runLater(() -> AppState.setStatus(AppState.Status.DELETING));
 
         // Карта файлов сервера
         Map<String, Manifest.ManifestFile> serverFiles = new HashMap<>();
@@ -37,8 +38,8 @@ public class ModPackDeleter {
         int total = filesToDelete.size();
         if (total == 0) {
             AppState.setProgress(1.0);
-            AppState.setStatus(AppState.Status.FINISHED);
-            return;
+            Platform.runLater(() -> AppState.setStatus(AppState.Status.FINISHED));
+            return true;
         }
 
         double step = 1.0 / total;
@@ -68,13 +69,15 @@ public class ModPackDeleter {
             }
         }
 
+        boolean result = false;
         if (STOP_FLAG) {
-            AppState.setStatus(AppState.Status.CANCELED);
+            Platform.runLater(() -> AppState.setStatus(AppState.Status.CANCELED));
         } else {
-            AppState.setStatus(AppState.Status.FINISHED);
+            Platform.runLater(() -> AppState.setStatus(AppState.Status.FINISHED));
+            result = true;
         }
-
         resetStopFlag();
+        return result;
     }
 
     public static void setStopFlag() {

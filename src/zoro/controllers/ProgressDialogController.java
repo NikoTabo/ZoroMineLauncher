@@ -37,15 +37,11 @@ public class ProgressDialogController {
         if (stage != null) {
             stage.close();
         }
-        AppState.setStatus(AppState.Status.CONNECTED);
+        Platform.runLater(() -> AppState.setStatus(AppState.Status.CONNECTED));
     }
 
     @FXML
     public void initialize() {
-        if (AppState.getStatus() == AppState.Status.DOWNLOADING) {
-            status_label.setText("Статус: Скачивание");
-        }
-
         AppState.statusProperty().addListener((obs, oldStatus, newStatus) -> {
             switch (newStatus) {
                 case DOWNLOADING:
@@ -60,7 +56,7 @@ public class ProgressDialogController {
                 case FINISHED:
                     AppState.setProgress(0.0);
                     Platform.runLater(() -> {
-                        status_label.setText("Статус: Завершено!"); // Устанавливаем текст
+                        status_label.setText("Статус: Завершено! Закройте это окно для запуска игры"); // Устанавливаем текст
 
                         // Закрывать по кнопке
                         taskComplete = true;

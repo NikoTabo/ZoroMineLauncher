@@ -1,5 +1,6 @@
 package zoro.client;
 
+import javafx.application.Platform;
 import zoro.AppState;
 import zoro.utils.ManifestUtils;
 import zoro.utils.network.ManifestLoader;
@@ -46,7 +47,7 @@ public class Client {
             this.clientManifest = ManifestUtils.createManifest(Settings.getPathToMinecraftFolder());
         }
 
-        AppState.setStatus(AppState.Status.CONNECTED);
+        Platform.runLater(() -> AppState.setStatus(AppState.Status.CONNECTED));
     }
 
     public Manifest getServerManifest() {
@@ -62,7 +63,7 @@ public class Client {
     }
 
     public void socketClose() {
-        AppState.setStatus(AppState.Status.DISCONNECTED);
+        Platform.runLater(() -> AppState.setStatus(AppState.Status.DISCONNECTED));
         try {
             // Закрываем потоки и сокет
             if (dis != null) dis.close();
@@ -98,19 +99,21 @@ public class Client {
     public void installProcess() throws IOException {
         socket.setSoTimeout(30000);
         clientManifest.files = ManifestUtils.generateFilesInfo(Settings.getPathToMinecraftFolder());
-        ModPackDownloader.download(dis, dos, serverManifest, clientManifest, Settings.getPathToMinecraftFolder());
+        if (!ModPackDownloader.download(dis, dos, serverManifest, clientManifest, Settings.getPathToMinecraftFolder()))
+            return;
         clientManifest.managedPaths = serverManifest.managedPaths;
         clientManifest.packVersion = serverManifest.packVersion;
         clientManifest.forgeVersionId = serverManifest.forgeVersionId;
         clientManifest.vanillaVersionId = serverManifest.vanillaVersionId;
-        ModPackDeleter.delete(serverManifest, clientManifest, Settings.getPathToMinecraftFolder());
+        if (!ModPackDeleter.delete(serverManifest, clientManifest, Settings.getPathToMinecraftFolder()))
+            return;
         ManifestUtils.setManifest(Settings.getPathToMinecraftFolder(), clientManifest);
         socket.setSoTimeout(0);
     }
 
     private void handleCancel() throws IOException {
         socket.setSoTimeout(0);
-        AppState.setStatus(AppState.Status.FINISHED);
-        socketClose();
+        Platform.runLater(() -> AppState.setStatus(AppState.Status.FINISHED));
+        reconnect();
     }
 }

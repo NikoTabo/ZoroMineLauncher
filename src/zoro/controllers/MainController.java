@@ -7,7 +7,6 @@ import javafx.geometry.Rectangle2D;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
@@ -32,7 +31,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Objects;
-import java.util.Optional;
 
 public class MainController {
     @FXML
@@ -47,13 +45,12 @@ public class MainController {
     Label label_version;
     @FXML
     TextField field_nick;
-    private Scene currentScene;
     private static boolean canceled = false;
 
     @FXML
     public void handlerdButtonOnlyDownload() throws IOException {
         Manifest serverManifest = Client.getInstance().getServerManifest();
-        Manifest clientManifest = null;
+        Manifest clientManifest;
         try {
             clientManifest = ManifestUtils.getManifest(Settings.getPathToMinecraftFolder());
         } catch (IOException e) {
@@ -63,18 +60,18 @@ public class MainController {
             if (ManifestValidator.validationManifest(serverManifest, clientManifest)){
                 new Thread(() -> {
                     try {
+                        Platform.runLater(() -> AppState.setStatus(AppState.Status.READING));
                         Client.getInstance().installProcess();
                     } catch (IOException e) {
-                        Platform.runLater(() -> {
-                            new ErrorAlert("Не удалось установить соединение с сервером.");
-                        });
+                        if (!canceled)
+                            Platform.runLater(() -> new ErrorAlert("Не удалось установить соединение с сервером."));
                         if (Client.getInstance() != null) Client.getInstance().socketClose();
                     }
                 }).start();
 
                 showProgressDialog();
             }
-            else showConfirmationDialog("Актуальная версия", "Сборка уже установлена");
+            else showConfirmationDialog();
         } catch (LauncherException e) {
             new ErrorAlert(e.getMessage());
         } catch (IOException e) {
@@ -85,7 +82,7 @@ public class MainController {
     @FXML
     public void handlerButtonStart() throws Exception {
         Manifest serverManifest = Client.getInstance().getServerManifest();
-        Manifest clientManifest = null;
+        Manifest clientManifest;
         try {
             clientManifest = ManifestUtils.getManifest(Settings.getPathToMinecraftFolder());
         } catch (IOException e) {
@@ -95,11 +92,11 @@ public class MainController {
             if (ManifestValidator.validationManifest(serverManifest, clientManifest)){
                 new Thread(() -> {
                     try {
+                        Platform.runLater(() -> AppState.setStatus(AppState.Status.READING));
                         Client.getInstance().installProcess();
                     } catch (IOException e) {
-                        Platform.runLater(() -> {
-                            new ErrorAlert("Не удалось установить соединение с сервером.");
-                        });
+                        if (!canceled)
+                            Platform.runLater(() -> new ErrorAlert("Не удалось установить соединение с сервером."));
                         if (Client.getInstance() != null) Client.getInstance().socketClose();
                     }
                 }).start();
@@ -108,8 +105,10 @@ public class MainController {
             }
         } catch (LauncherException e) {
             new ErrorAlert(e.getMessage());
+            canceled = true;
         } catch (IOException e) {
             new ErrorAlert("Не удалось открыть окно прогресса. " + e.getMessage());
+            canceled = true;
         }
 
         // Получаем данные из UI/Настроек
@@ -130,7 +129,6 @@ public class MainController {
                 launchMinecraft(argsFile, gamePath);
 
             } catch (Exception e) {
-                e.printStackTrace();
                 Platform.runLater(() -> new ErrorAlert("Ошибка запуска: " + e.getMessage()).show());
             }
         }).start();
@@ -169,6 +167,52 @@ public class MainController {
         }
 
         updateDisplayCurrentVersion();
+    }
+
+    @FXML
+    public void handlerButtonRepair() {
+        // Получаем путь к файлу манифеста
+        Path manifestPath = Settings.getPathToMinecraftFolder().resolve("manifest.json");
+
+        try {
+            if (Files.exists(manifestPath)) {
+                Files.delete(manifestPath);
+
+                Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                alert.setTitle("Восстановление");
+                alert.setHeaderText(null);
+                alert.setContentText("Локальный манифест удален. Нажмите «Начать игру», чтобы проверить и восстановить файлы.");
+                alert.showAndWait();
+            } else {
+                new ErrorAlert("Файл манифеста не найден.").show();
+            }
+        } catch (IOException e) {
+            new ErrorAlert("Не удалось удалить файл: " + e.getMessage()).show();
+        }
+
+        handlerButtonRefresh();
+    }
+
+    @FXML
+    public void handlerButtonOpenFolder() {
+        // Получаем путь к папке из настроек
+        File folder = Settings.getPathToMinecraftFolder().toFile();
+
+        try {
+            // Проверяем, существует ли папка. Если нет — создаем её
+            if (!folder.exists()) {
+                folder.mkdirs();
+            }
+
+            // Проверяем, поддерживается ли Desktop в данной системе
+            if (Desktop.isDesktopSupported()) {
+                Desktop.getDesktop().open(folder);
+            } else {
+                new ErrorAlert("Ваша операционная система не поддерживает автоматическое открытие папок.").show();
+            }
+        } catch (IOException e) {
+            new ErrorAlert("Не удалось открыть папку: " + e.getMessage()).show();
+        }
     }
 
     @FXML
@@ -267,24 +311,28 @@ public class MainController {
         stage.setScene(scene);
     }
 
-    private boolean showConfirmationDialog(String title, String message) {
+    private void showConfirmationDialog() {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
+        alert.setTitle("Актуальная версия");
         alert.setHeaderText(null);
-        alert.setContentText(message);
-
-        Optional<ButtonType> result = alert.showAndWait();
-        return result.isPresent() && result.get() == ButtonType.OK;
+        alert.setContentText("Сборка уже установлена");
     }
 
     private void showProgressDialog() throws IOException {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/ProgressDialog.fxml"));
         Parent root = loader.load();
 
+        ProgressDialogController controller = loader.getController();
+
         Stage stage = new Stage();
         stage.setTitle("Прогресс выполнения");
         stage.setScene(new Scene(root));
         stage.setResizable(false);
+
+        stage.setOnCloseRequest(event -> {
+            event.consume();
+            controller.handleCancel();
+        });
 
         Stage owner = (Stage) button_start.getScene().getWindow();
         stage.initModality(Modality.APPLICATION_MODAL);
@@ -334,7 +382,7 @@ public class MainController {
         // Формируем команду запуска через @файл
         ProcessBuilder pb = new ProcessBuilder(
                 javaExecutable,
-                "@" + argsFile.toAbsolutePath().toString()
+                "@" + argsFile.toAbsolutePath()
         );
 
         // Устанавливаем рабочую директорию (ОБЯЗАТЕЛЬНО для модов типа FancyMenu)
@@ -345,9 +393,5 @@ public class MainController {
 
         System.out.println(">>> ЗАПУСК ИГРЫ...");
         pb.start();
-    }
-
-    public void setScene(Scene scene) {
-        currentScene = scene;
     }
 }

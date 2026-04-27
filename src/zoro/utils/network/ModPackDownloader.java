@@ -1,5 +1,6 @@
 package zoro.utils.network;
 
+import javafx.application.Platform;
 import zoro.AppState;
 import zoro.client.Client;
 import zoro.client.Manifest;
@@ -16,12 +17,12 @@ import java.util.Map;
 public class ModPackDownloader {
     private static boolean STOP_FLAG = false;
 
-    public static void download(DataInputStream dis,
+    public static boolean download(DataInputStream dis,
                                 DataOutputStream dos,
                                 Manifest serverManifest,
                                 Manifest clientManifest,
                                 Path minecraftPath) throws IOException {
-        AppState.setStatus(AppState.Status.DOWNLOADING);
+        Platform.runLater(() -> AppState.setStatus(AppState.Status.DOWNLOADING));
         dos.writeUTF("~get_modpack");
         dos.flush();
 
@@ -75,9 +76,14 @@ public class ModPackDownloader {
             AppState.setProgress(AppState.getProgress() + progressStep);
         }
 
-        if (STOP_FLAG) AppState.setStatus(AppState.Status.CANCELED);
-        else AppState.setStatus(AppState.Status.FINISHED);
+        boolean result =  false;
+        if (STOP_FLAG) Platform.runLater(() -> AppState.setStatus(AppState.Status.CANCELED));
+        else {
+            Platform.runLater(() -> AppState.setStatus(AppState.Status.FINISHED));
+            result = true;
+        }
         resetStopFlag();
+        return result;
     }
 
     public static void setStopFlag() {
