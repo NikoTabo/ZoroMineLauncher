@@ -32,7 +32,7 @@ public class Settings {
                 "user.home"), "AppData", "Roaming", ".minecraft").toString();
         props.setProperty("minecraft_folder", pathToMinecraftFolder);
         props.setProperty("server_ip", "TheCultOfAnger.minerent.io");
-        props.setProperty("port", "25923");
+        props.setProperty("port", "31987");
         props.setProperty("current_version", "1.0.0");
         props.setProperty("ram", "6144");
 
