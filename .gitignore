@@ -1,6 +1,9 @@
+### Gradle ###
+.gradle/
+build/
+
 ### IntelliJ IDEA ###
 out/
-libs/
 !**/src/main/**/out/
 !**/src/test/**/out/
 

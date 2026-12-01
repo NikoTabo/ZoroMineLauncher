@@ -1,0 +1,216 @@
+import org.gradle.jvm.toolchain.JavaToolchainService
+
+plugins {
+    id 'java'
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+}
+
+group = 'zoro'
+version = '2.3'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'com.google.code.gson:gson:2.10.1'
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+javafx {
+    version = '21.0.2'
+    modules = ['javafx.controls', 'javafx.fxml']
+}
+
+application {
+    mainClass = 'zoro.Main'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// ---------------------------------------------------------------------------
+// Портативная сборка под Windows
+// ---------------------------------------------------------------------------
+//   gradlew portable        -> build/portable/ZoroModDownloader.exe
+//   gradlew portableFolder  -> build/portable/ZoroModDownloader-folder.zip
+//
+// Однофайловый вариант: внутри .exe лежит образ приложения, собранный jpackage
+// (лаунчер + встроенная Java 21), который при первом запуске распаковывается в
+// %LOCALAPPDATA%\ZoroModDownloader\<версия>. Java на машине игрока не нужна.
+// ---------------------------------------------------------------------------
+
+def portableOut = layout.buildDirectory.dir('portable')
+def appImageOut = layout.buildDirectory.dir("portable/image/${rootProject.name}")
+def appImageRoot = layout.buildDirectory.dir('portable/image')
+def portableInput = layout.buildDirectory.dir('portable/input')
+def payloadZipFile = layout.buildDirectory.file('portable/payload.zip')
+def launcherSourceFile = layout.buildDirectory.file('portable/launcher/Launcher.cs')
+def portableExeFile = layout.buildDirectory.file("portable/${rootProject.name}.exe")
+def applicationFolderZip = layout.buildDirectory.file("portable/${rootProject.name}-folder.zip")
+def windowsIconFile = layout.projectDirectory.file('src/main/resources/img/MainIcon.ico')
+def applicationJarName = "${rootProject.name}-${project.version}.jar"
+
+// Модули JDK для встроенного рантайма: java.desktop нужен JavaFX, java.logging — нашему Log,
+// jdk.charsets — чтению игровых файлов в не-UTF8 кодировках. java.management и jdk.management
+// нужны окну настроек: оно читает объём ОЗУ через ManagementFactory и
+// com.sun.management.OperatingSystemMXBean — без них контроллер не загружается.
+// Сами JavaFX-библиотеки кладутся в app/ и грузятся с classpath (их нативных библиотек
+// в jmods JDK нет).
+def runtimeModules = 'java.base,java.desktop,java.logging,java.xml,java.scripting,java.management,jdk.management,jdk.unsupported,jdk.charsets'
+
+def jpackageFile = extensions.getByType(JavaToolchainService)
+        .launcherFor { it.languageVersion = JavaLanguageVersion.of(21) }
+        .map { it.metadata.installationPath.file('bin/jpackage.exe').asFile }
+
+def findCsc = {
+    def windir = System.getenv('WINDIR') ?: 'C:\\Windows'
+    def csc = [new File(windir, 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'),
+               new File(windir, 'Microsoft.NET/Framework/v4.0.30319/csc.exe')].find { it.isFile() }
+    if (csc == null) {
+        throw new GradleException('Не найден csc.exe из состава .NET Framework 4: ' +
+                'однофайловый .exe собирается только на Windows.')
+    }
+    return csc
+}
+
+// Отпечаток образа приложения: загрузчик по нему понимает, что установленная у игрока
+// копия устарела, и распаковывает заново — даже если версия лаунчера не менялась.
+def fileDigest = { File file ->
+    def digest = java.security.MessageDigest.getInstance('SHA-256')
+    byte[] buffer = new byte[65536]
+    file.withInputStream { stream ->
+        int read
+        while ((read = stream.read(buffer)) > 0) {
+            digest.update(buffer, 0, read)
+        }
+    }
+    return new BigInteger(1, digest.digest()).toString(16).padLeft(64, '0')
+}
+
+tasks.register('portableInput', Sync) {
+    description = 'Готовит каталог с jar-никами приложения для jpackage.'
+    into portableInput
+    from tasks.named('jar')
+    from configurations.runtimeClasspath
+}
+
+tasks.register('portableImage', Exec) {
+    group = 'distribution'
+    description = 'Собирает образ приложения (лаунчер + встроенная Java 21) через jpackage.'
+    dependsOn 'portableInput'
+
+    inputs.files(tasks.named('portableInput'))
+    inputs.file(windowsIconFile)
+    outputs.dir(appImageOut)
+
+    // jpackage отказывается писать в уже существующий каталог, поэтому чистим его сами.
+    // Именно project.delete (а не File.deleteDir): он снимает атрибут «только чтение»,
+    // который jpackage ставит части скопированных файлов, и иначе удаление молча не проходит.
+    doFirst {
+        def stale = appImageRoot.get().asFile
+        project.delete(stale)
+        if (stale.exists()) {
+            throw new GradleException("Не удалось очистить ${stale}: закройте запущенный лаунчер и повторите сборку.")
+        }
+    }
+
+    commandLine jpackageFile.get().absolutePath,
+            '--type', 'app-image',
+            '--name', rootProject.name,
+            '--app-version', project.version.toString(),
+            '--vendor', 'ZoroInc',
+            '--description', 'Лаунчер и синхронизатор сборок Minecraft',
+            '--dest', appImageRoot.get().asFile.absolutePath,
+            '--input', portableInput.get().asFile.absolutePath,
+            '--main-jar', applicationJarName,
+            '--main-class', 'zoro.Main',
+            '--icon', windowsIconFile.asFile.absolutePath,
+            '--add-modules', runtimeModules
+}
+
+tasks.register('portablePayload', Zip) {
+    description = 'Упаковывает образ приложения в архив, встраиваемый в .exe.'
+    dependsOn 'portableImage'
+    from appImageOut
+    includeEmptyDirs = true
+    archiveFileName = 'payload.zip'
+    destinationDirectory = portableOut
+}
+
+tasks.register('launcherSource', Copy) {
+    description = 'Подставляет версию и отпечаток сборки в исходник загрузчика.'
+    dependsOn 'portablePayload'
+
+    def payload = payloadZipFile.get().asFile
+    def version = project.version.toString()
+    def build = [value: version]
+
+    doFirst {
+        build.value = fileDigest(payload)
+    }
+
+    from('packaging/win/Launcher.cs') {
+        filter { line -> line.replace('@VERSION@', version).replace('@BUILD@', build.value) }
+    }
+    into launcherSourceFile.map { it.asFile.parentFile }
+}
+
+tasks.register('portableExe', Exec) {
+    group = 'distribution'
+    description = 'Собирает один самодостаточный ZoroModDownloader.exe (загрузчик + образ внутри).'
+    dependsOn 'launcherSource', 'portablePayload'
+
+    def exe = portableExeFile.get().asFile
+    def payload = payloadZipFile.get().asFile
+    def source = launcherSourceFile.get().asFile
+    def icon = windowsIconFile.asFile
+
+    inputs.file(source)
+    inputs.file(payload)
+    inputs.file(icon)
+    outputs.file(exe)
+
+    doFirst {
+        exe.parentFile.mkdirs()
+    }
+
+    commandLine findCsc().absolutePath,
+            '/nologo', '/target:winexe', '/optimize+', '/platform:anycpu',
+            "/out:${exe.absolutePath}",
+            "/win32icon:${icon.absolutePath}",
+            "/resource:${payload.absolutePath},ZoroPayload.zip",
+            '/reference:System.IO.Compression.dll',
+            source.absolutePath
+}
+
+tasks.register('portableFolder', Zip) {
+    group = 'distribution'
+    description = 'Папка с лаунчером и встроенной Java в архиве (без самораспаковки).'
+    dependsOn 'portableImage'
+    from appImageOut
+    includeEmptyDirs = true
+    archiveFileName = applicationFolderZip.get().asFile.name
+    destinationDirectory = portableOut
+}
+
+tasks.register('portable') {
+    group = 'distribution'
+    description = 'Полная портативная сборка: однофайловый .exe и архив с папкой.'
+    dependsOn 'portableExe', 'portableFolder'
+}
