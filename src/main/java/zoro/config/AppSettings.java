@@ -13,8 +13,8 @@ public final class AppSettings {
      * и Forge-, и NeoForge-серверы.
      */
     public static final String LAUNCHER_VERSION = "2.3";
-    public static final String DEFAULT_SERVER_IP = "TheCultOfAnger.minerent.io";
-    public static final int DEFAULT_PORT = 31987;
+    public static final String DEFAULT_SERVER_IP = "TheCultOfAnger1.minerent.io";
+    public static final int DEFAULT_PORT = 31367;
     public static final int DEFAULT_RAM_MB = 6144;
 
     private final Path minecraftFolder;

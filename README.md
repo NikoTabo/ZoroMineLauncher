@@ -63,8 +63,8 @@
 ### Параметры конфигурации по умолчанию:
 ```properties
 minecraft_folder=C\:\\Users\\<Имя>\\AppData\\Roaming\\.minecraft
-server_ip=TheCultOfAnger.minerent.io
-port=31987
+server_ip=TheCultOfAnger1.minerent.io
+port=31367
 ram=6144
 nickname=Player
 ```
